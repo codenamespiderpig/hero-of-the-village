@@ -367,6 +367,11 @@ const ponds = [];
 const tamedAnimals = [];
 const seedPatches = [];
 const stringPatches = [];
+const caveEntrances = [
+  { id: 'west', name: 'West Cave', x: 110, y: RIVER_CENTER_Y, r: 58 },
+  { id: 'east', name: 'East Cave', x: WORLD - 110, y: RIVER_CENTER_Y, r: 58 },
+];
+let caveGems = [];
 
 function resize() {
   canvas.width = Math.min(window.innerWidth - 24, 960);
@@ -379,7 +384,78 @@ function showToast(msg, duration = 180) {
   toastTimer = duration;
 }
 
+function riverBounds() {
+  return {
+    top: RIVER_CENTER_Y - RIVER_WIDTH / 2,
+    bottom: RIVER_CENTER_Y + RIVER_WIDTH / 2,
+  };
+}
+
+function isInRiverZone(x, y, padding = 0) {
+  const { top, bottom } = riverBounds();
+  return y + padding > top && y - padding < bottom;
+}
+
+function spawnCaveGems() {
+  caveGems = [];
+  for (let i = 0; i < 8; i++) {
+    const x = 120 + Math.random() * (CAVE_SIZE - 240);
+    const y = 80 + Math.random() * (CAVE_SIZE - 160);
+    caveGems.push({
+      kind: 'cave_gem', x, y, r: 20, hp: 110, maxHp: 110, shake: 0,
+      drop: { gems: 1 },
+    });
+  }
+}
+
+function nearestCaveEntrance() {
+  return nearestInRange(caveEntrances, CAVE_ENTRANCE_RANGE);
+}
+
+function tryCaveEnterExit() {
+  if (player.inCave) {
+    if (Math.hypot(player.x - 55, player.y - CAVE_SIZE / 2) > 55) {
+      showToast('Go to the cave mouth (west side) and press X to exit.');
+      return;
+    }
+    player.x = player.caveReturnX;
+    player.y = player.caveReturnY;
+    player.inCave = false;
+    player.caveId = null;
+    caveGems = [];
+    showToast('Left the cave.');
+    updateHud();
+    return;
+  }
+
+  const entrance = nearestCaveEntrance();
+  if (!entrance) {
+    showToast('Find a cave at the east or west end of the river.');
+    return;
+  }
+  if (AXE_TIERS[player.axe].level < 3) {
+    showToast('Need an Iron axe (level 3) to enter the cave.');
+    return;
+  }
+  if (!player.hasHeadTorch) {
+    showToast('Need a head torch! Craft one (8 stone, 5 string, 2 wood, C).');
+    return;
+  }
+
+  player.caveReturnX = player.x;
+  player.caveReturnY = player.y;
+  player.caveId = entrance.id;
+  player.inCave = true;
+  player.x = CAVE_SIZE - 90;
+  player.y = CAVE_SIZE / 2;
+  player.toolTarget = null;
+  spawnCaveGems();
+  showToast(`Entered ${entrance.name}. Mine glowing gems with Y. Press X at the exit to leave.`);
+  updateHud();
+}
+
 function randomPosition(existing, minDist = 90, avoidCenter = null, avoidDist = 120) {
+  const { top, bottom } = riverBounds();
   for (let attempt = 0; attempt < 50; attempt++) {
     const x = 80 + Math.random() * (WORLD - 160);
     const y = 80 + Math.random() * (WORLD - 160);
@@ -560,6 +636,10 @@ function tryCraft(index) {
   if (!recipe || !recipeAvailable(recipe)) return;
   spendResources(recipe.cost);
   recipe.action(player);
+  if (recipe.id === 'boat') showToast('Boat built! You can now cross the river.');
+  if (recipe.id === 'head_torch') showToast('Head torch crafted! Use it to explore the river caves (X).');
+  if (recipe.id === 'gem_axe') showToast('Gem axe forged! Level 4 — fastest mining.');
+  if (recipe.id === 'gem_sword') showToast('Gem sword forged! Your strongest weapon.');
   updateHud();
   renderCraftList();
 }
@@ -800,6 +880,7 @@ function nearestGlobal(list, filter = () => true) {
 function toolTargetLabel(obj, mode) {
   if (mode === 'dig') return obj.kind === 'dirt' ? 'dirt patch' : `${obj.kind} hole`;
   if (mode === 'seed') return 'seed plant';
+  if (mode === 'cave_gem') return 'cave gem';
   if (obj.kind === 'string') return 'string vine';
   if (obj.kind === 'tree') return 'tree';
   return obj.kind === 'stone' ? 'stone' : `${obj.kind} ore`;
@@ -808,6 +889,7 @@ function toolTargetLabel(obj, mode) {
 function isToolTargetValid(target) {
   if (!target) return false;
   const { obj, mode } = target;
+  if (mode === 'cave_gem') return caveGems.includes(obj);
   if (mode === 'dig') return digSpots.includes(obj);
   if (mode === 'seed') return seedPatches.includes(obj);
   if (mode === 'string') return stringPatches.includes(obj);
@@ -816,6 +898,19 @@ function isToolTargetValid(target) {
 }
 
 function findClosestGatherTarget() {
+  if (player.inCave) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const gem of caveGems) {
+      const dist = Math.hypot(gem.x - player.x, gem.y - player.y);
+      if (dist < bestDist) {
+        best = { obj: gem, mode: 'cave_gem' };
+        bestDist = dist;
+      }
+    }
+    return best ? { ...best, dist: bestDist } : null;
+  }
+
   if (player.skills.farm && seedPatches.length) {
     const inRange = nearestInRange(seedPatches, ACTION_RANGE);
     if (inRange) {
@@ -941,10 +1036,14 @@ function performAxeStrike(target) {
 
   if (target.hp <= 0) {
     if (target.kind === 'tree') {
-      player.wood += 3;
+      player.wood += 2;
       trees.splice(trees.indexOf(target), 1);
       const pos = randomPosition(trees);
-      trees.push({ kind: 'tree', x: pos.x, y: pos.y, r: 28, hp: 100, maxHp: 100, shake: 0 });
+      trees.push({ kind: 'tree', x: pos.x, y: pos.y, r: 28, hp: 120, maxHp: 120, shake: 0 });
+    } else if (target.kind === 'cave_gem') {
+      addDrops(target.drop);
+      caveGems.splice(caveGems.indexOf(target), 1);
+      showToast('Mined a gem! Craft gem tools (C) or donate gems to Town Hall (R).');
     } else {
       addDrops(target.drop);
       nodes.splice(nodes.indexOf(target), 1);
@@ -1658,6 +1757,11 @@ function update() {
     return;
   }
 
+  if (player.inCave) {
+    updateCave();
+    return;
+  }
+
   let dx = 0;
   let dy = 0;
   const toolWalking = updateToolAuto();
@@ -1734,9 +1838,17 @@ function update() {
 
   if (player.health <= 0) {
     player.health = 100;
-    player.hunger = 60;
-    player.x = 1850;
-    player.y = 1850;
+    player.hunger = 45;
+    if (player.inCave) {
+      player.x = player.caveReturnX;
+      player.y = player.caveReturnY;
+      player.inCave = false;
+      player.caveId = null;
+      caveGems = [];
+    } else {
+      player.x = 1850;
+      player.y = 1850;
+    }
     passOutWarn.hunger = false;
     passOutWarn.starving = false;
     passOutWarn.health = false;
@@ -1804,6 +1916,148 @@ function drawGround() {
       ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
       ctx.fillRect(x - camera.x, y - camera.y, tile, tile);
     }
+  }
+}
+
+function drawRiver() {
+  const { top, bottom } = riverBounds();
+  const sx = 0 - camera.x;
+  const syTop = top - camera.y;
+  const syBottom = bottom - camera.y;
+  const w = WORLD;
+  const shoreH = 8;
+
+  ctx.fillStyle = 'rgba(194, 168, 110, 0.55)';
+  ctx.fillRect(sx, syTop - shoreH, w, shoreH);
+  ctx.fillRect(sx, syBottom, w, shoreH);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 18; i++) {
+    const waveY = top + 12 + i * ((bottom - top - 24) / 17);
+    const offset = (world.day * 20 + i * 40) % 120;
+    ctx.beginPath();
+    ctx.moveTo(sx - offset, waveY - camera.y);
+    ctx.lineTo(sx + w, waveY - camera.y);
+    ctx.stroke();
+  }
+}
+
+function drawCaveEntrance(cave) {
+  const sx = cave.x - camera.x;
+  const sy = cave.y - camera.y;
+
+  ctx.fillStyle = '#3a3428';
+  ctx.beginPath();
+  ctx.arc(sx, sy, cave.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a1814';
+  ctx.beginPath();
+  ctx.arc(sx, sy, cave.r - 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#e8f0e4';
+  ctx.font = 'bold 10px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(cave.name, sx, sy - cave.r - 10);
+  ctx.font = '8px system-ui';
+  ctx.fillStyle = '#c8d8c0';
+  ctx.fillText('Iron axe + torch · X', sx, sy - cave.r + 2);
+  ctx.textAlign = 'left';
+}
+
+function drawCaveHint() {
+  if (player.inCave) return;
+  const entrance = nearestCaveEntrance();
+  if (!entrance) return;
+  const sx = entrance.x - camera.x;
+  const sy = entrance.y - camera.y - 72;
+  ctx.fillStyle = 'rgba(20, 28, 18, 0.88)';
+  ctx.fillRect(sx - 78, sy - 10, 156, 20);
+  ctx.fillStyle = '#e8f0e4';
+  ctx.font = '10px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('Press X to enter cave', sx, sy + 4);
+  ctx.textAlign = 'left';
+}
+
+function drawCaveInterior() {
+  const tile = 48;
+  const startX = Math.floor(camera.x / tile) * tile;
+  const startY = Math.floor(camera.y / tile) * tile;
+  for (let y = startY; y < camera.y + canvas.height + tile; y += tile) {
+    for (let x = startX; x < camera.x + canvas.width + tile; x += tile) {
+      const alt = ((x / tile) + (y / tile)) % 2 === 0;
+      const r = alt ? 0x42 : 0x38;
+      const g = alt ? 0x3a : 0x32;
+      const b = alt ? 0x34 : 0x2c;
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(x - camera.x, y - camera.y, tile, tile);
+    }
+  }
+}
+
+function drawCaveGem(gem) {
+  const sx = gem.x - camera.x + (gem.shake ? (Math.random() - 0.5) * 3 : 0);
+  const sy = gem.y - camera.y;
+  ctx.fillStyle = '#5a2088';
+  ctx.beginPath();
+  ctx.moveTo(sx, sy - gem.r);
+  ctx.lineTo(sx + gem.r, sy);
+  ctx.lineTo(sx, sy + gem.r);
+  ctx.lineTo(sx - gem.r, sy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#c8a0ff';
+  ctx.beginPath();
+  ctx.moveTo(sx, sy - gem.r + 6);
+  ctx.lineTo(sx + gem.r - 6, sy);
+  ctx.lineTo(sx, sy + gem.r - 6);
+  ctx.lineTo(sx - gem.r + 6, sy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(sx - 2, sy - 6, 4, 4);
+  drawHpBar(sx, sy, gem.hp, gem.maxHp, -30);
+}
+
+function drawCaveExit() {
+  const sx = 55 - camera.x;
+  const sy = CAVE_SIZE / 2 - camera.y;
+  ctx.fillStyle = 'rgba(255, 220, 140, 0.25)';
+  ctx.beginPath();
+  ctx.arc(sx, sy, 48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8f0e4';
+  ctx.font = '10px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('Exit (X)', sx, sy + 4);
+  ctx.textAlign = 'left';
+}
+
+function drawCaveDarkness() {
+  const px = player.x - camera.x;
+  const py = player.y - camera.y;
+  const grad = ctx.createRadialGradient(px, py - 8, 20, px, py - 8, player.hasHeadTorch ? 160 : 50);
+  grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0.92)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawCaveScene() {
+  drawCaveInterior();
+  drawCaveExit();
+  for (const gem of caveGems) drawCaveGem(gem);
+  drawPlayer();
+  drawCaveDarkness();
+  if (player.hasHeadTorch) {
+    const px = player.x - camera.x;
+    const py = player.y - camera.y;
+    ctx.fillStyle = 'rgba(255, 200, 80, 0.35)';
+    ctx.beginPath();
+    ctx.arc(px, py - 14, 10, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -2379,7 +2633,15 @@ function drawPlayer() {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (player.inCave) {
+    drawCaveScene();
+    return;
+  }
+
   drawGround();
+  drawRiver();
+  for (const cave of caveEntrances) drawCaveEntrance(cave);
   for (const pond of ponds) drawPond(pond);
   for (const patch of seedPatches) drawSeedPatch(patch);
   for (const patch of stringPatches) drawStringPatch(patch);
@@ -2398,6 +2660,7 @@ function draw() {
   drawSewHint();
   drawRebuildHint();
   drawRebuildProgress();
+  drawCaveHint();
   for (const animal of animals) drawAnimal(animal);
   drawPlayer();
   drawVillageMarker();
@@ -2467,6 +2730,7 @@ window.addEventListener('keydown', (e) => {
   if (key === 'g') { e.preventDefault(); tryFish(); }
   if (key === 't') { e.preventDefault(); tryTame(); }
   if (key === 'p') { e.preventDefault(); tryFarm(); }
+  if (key === 'x') { e.preventDefault(); tryCaveEnterExit(); }
 });
 window.addEventListener('keyup', (e) => {
   keys[e.key.toLowerCase()] = false;
