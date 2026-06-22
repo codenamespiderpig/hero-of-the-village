@@ -98,6 +98,8 @@ const hud = {
   shovel: document.getElementById('shovel-label'),
   bed: document.getElementById('bed-label'),
   sewing: document.getElementById('sewing-label'),
+  boat: document.getElementById('boat-label'),
+  torch: document.getElementById('torch-label'),
   village: document.getElementById('village-label'),
   skills: document.getElementById('skills-label'),
   time: document.getElementById('time-label'),
@@ -235,10 +237,14 @@ const SKILL_TUTORIALS = {
 
 const RECIPES = [
   { id: 'medkit', name: 'Medkit (+40 health)', cost: { string: 2, food: 2 }, action: (p) => { p.medkits = (p.medkits || 0) + 1; } },
+  { id: 'boat', name: 'Boat (cross the river)', cost: { wood: 20 }, action: (p) => { p.hasBoat = true; }, canCraft: (p) => !p.hasBoat },
+  { id: 'head_torch', name: 'Head Torch (8 Stone + 5 String + 2 Wood)', cost: { stone: 8, string: 5, wood: 2 }, action: (p) => { p.hasHeadTorch = true; }, canCraft: (p) => !p.hasHeadTorch },
   { id: 'stone_axe', name: 'Stone Axe', cost: { wood: 3, stone: 4 }, action: (p) => { p.axe = 'stone'; }, canCraft: (p) => p.axe === 'pix' },
   { id: 'iron_axe', name: 'Iron Axe', cost: { wood: 2, stone: 3, iron: 4 }, action: (p) => { p.axe = 'iron'; }, canCraft: (p) => p.axe === 'stone' },
+  { id: 'gem_axe', name: 'Gem Axe level 4 (3 Gems + 2 Iron + 2 Wood)', cost: { gems: 3, iron: 2, wood: 2 }, action: (p) => { p.axe = 'gem'; }, canCraft: (p) => p.axe === 'iron' },
   { id: 'stone_sword', name: 'Stone Sword', cost: { wood: 2, stone: 3 }, action: (p) => { p.sword = 'stone'; }, canCraft: (p) => p.sword === 'wooden' },
   { id: 'iron_sword', name: 'Iron Sword', cost: { wood: 1, stone: 2, iron: 3 }, action: (p) => { p.sword = 'iron'; }, canCraft: (p) => p.sword === 'stone' },
+  { id: 'gem_sword', name: 'Gem Sword (4 Gems + 2 Iron + 1 Wood)', cost: { gems: 4, iron: 2, wood: 1 }, action: (p) => { p.sword = 'gem'; }, canCraft: (p) => p.sword === 'iron' },
   { id: 'wooden_shovel', name: 'Wooden Shovel', cost: { wood: 4 }, action: (p) => { p.shovel = 'wooden'; }, canCraft: (p) => p.shovel === 'none' },
   { id: 'stone_shovel', name: 'Stone Shovel', cost: { wood: 2, stone: 3 }, action: (p) => { p.shovel = 'stone'; }, canCraft: (p) => p.shovel === 'wooden' },
   { id: 'iron_shovel', name: 'Iron Shovel', cost: { wood: 1, iron: 4 }, action: (p) => { p.shovel = 'iron'; }, canCraft: (p) => p.shovel === 'stone' },
@@ -282,7 +288,15 @@ const player = {
   sewingMachinePlaced: false,
   sewingMachineX: 0,
   sewingMachineY: 0,
-  hunger: 85,
+  hasBoat: false,
+  onBoat: false,
+  riverSide: 'south',
+  hasHeadTorch: false,
+  inCave: false,
+  caveId: null,
+  caveReturnX: 0,
+  caveReturnY: 0,
+  hunger: 70,
   health: 100,
   actionCooldown: 0,
   swingTimer: 0,
@@ -373,7 +387,8 @@ function randomPosition(existing, minDist = 90, avoidCenter = null, avoidDist = 
     const nearVillage = Math.hypot(village.x - x, village.y - y) < 220;
     const nearPlayerStart = Math.hypot(player.x - x, player.y - y) < avoidDist;
     const nearAvoid = avoidCenter && Math.hypot(avoidCenter.x - x, avoidCenter.y - y) < avoidDist;
-    if (!tooClose && !nearVillage && !nearPlayerStart && !nearAvoid) return { x, y };
+    const inRiver = y > top - minDist && y < bottom + minDist;
+    if (!tooClose && !nearVillage && !nearPlayerStart && !nearAvoid && !inRiver) return { x, y };
   }
   return { x: 100 + Math.random() * 400, y: 100 + Math.random() * 400 };
 }
@@ -660,6 +675,8 @@ function updateHud() {
   hud.bed.textContent = `Bed: ${bedStatus}`;
   const sewStatus = player.sewingMachinePlaced ? 'Placed' : player.hasSewingMachineItem ? 'In bag' : 'Not built';
   hud.sewing.textContent = `Sewing: ${sewStatus}`;
+  hud.boat.textContent = `Boat: ${player.hasBoat ? 'Built' : 'Need 20 wood (C)'}`;
+  hud.torch.textContent = `Torch: ${player.hasHeadTorch ? 'Ready' : 'Need 8 stone + 5 string + 2 wood (C)'}`;
 
   if (!village.discovered) {
     const dist = Math.hypot(player.x - village.x, player.y - village.y);
@@ -1670,6 +1687,7 @@ function update() {
 
   player.x = Math.max(player.r, Math.min(WORLD - player.r, player.x));
   player.y = Math.max(player.r, Math.min(WORLD - player.r, player.y));
+  constrainRiverCrossing();
 
   if (player.actionCooldown > 0) player.actionCooldown--;
   if (player.swingTimer > 0) player.swingTimer--;
@@ -1728,18 +1746,56 @@ function update() {
   }
 }
 
+function constrainRiverCrossing() {
+  const { top, bottom } = riverBounds();
+
+  if (player.hasBoat) {
+    player.onBoat = isInRiverZone(player.x, player.y, player.r);
+    riverBlockWarned = false;
+    return;
+  }
+
+  player.onBoat = false;
+  const overlapping = player.y + player.r > top && player.y - player.r < bottom;
+  if (!overlapping) {
+    if (player.y + player.r <= top) player.riverSide = 'north';
+    if (player.y - player.r >= bottom) player.riverSide = 'south';
+    return;
+  }
+
+  if (player.riverSide === 'north') player.y = top - player.r;
+  else player.y = bottom + player.r;
+
+  if (!riverBlockWarned) {
+    showToast('The river blocks the way! Craft a boat (20 wood, C).');
+    riverBlockWarned = true;
+  }
+}
+
 function drawGround() {
   const tile = 64;
   const startX = Math.floor(camera.x / tile) * tile;
   const startY = Math.floor(camera.y / tile) * tile;
   const night = getNightDarkness();
+  const { top, bottom } = riverBounds();
   for (let y = startY; y < camera.y + canvas.height + tile; y += tile) {
     for (let x = startX; x < camera.x + canvas.width + tile; x += tile) {
+      const tileMidY = y + tile / 2;
+      const inRiver = tileMidY > top && tileMidY < bottom;
       const nearVillage = Math.hypot(village.x - x, village.y - y) < 200;
       const alt = ((x / tile) + (y / tile)) % 2 === 0;
-      let r = nearVillage ? (alt ? 0x5a : 0x4f) : (alt ? 0x4a : 0x45);
-      let g = nearVillage ? (alt ? 0x6a : 0x60) : (alt ? 0x7c : 0x75);
-      let b = nearVillage ? (alt ? 0x4a : 0x42) : (alt ? 0x3f : 0x38);
+      let r;
+      let g;
+      let b;
+      if (inRiver) {
+        r = alt ? 0x2a : 0x24;
+        g = alt ? 0x6a : 0x5e;
+        b = alt ? 0x9a : 0x8a;
+      } else {
+        r = nearVillage ? (alt ? 0x5a : 0x4f) : (alt ? 0x4a : 0x45);
+        g = nearVillage ? (alt ? 0x6a : 0x60) : (alt ? 0x7c : 0x75);
+        b = nearVillage ? (alt ? 0x4a : 0x42) : (alt ? 0x3f : 0x38);
+      }
       if (night > 0) {
         r = Math.floor(r * (1 - night * 0.75));
         g = Math.floor(g * (1 - night * 0.75));
@@ -2299,12 +2355,23 @@ function drawPlayer() {
   if (!drawHeroSprite(heroSprite, 40, heroTint)) {
     ctx.restore();
     drawPlayerFallback(tool, swing, attack);
-  } else if (player.sprinting) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = 'rgba(106, 176, 255, 0.35)';
-    ctx.fillRect(-20, -20, 40, 40);
-    ctx.restore();
+  } else {
+    if (player.onBoat) {
+      ctx.save();
+      ctx.rotate(-heroSwing);
+      ctx.fillStyle = '#6b4a2a';
+      ctx.fillRect(-22, 8, 44, 10);
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(-18, 4, 36, 6);
+      ctx.restore();
+    }
+    if (player.sprinting) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(106, 176, 255, 0.35)';
+      ctx.fillRect(-20, -20, 40, 40);
+      ctx.restore();
+    }
   }
   ctx.restore();
   ctx.restore();
@@ -2417,7 +2484,7 @@ spawnDigSpots();
 spawnStringPatches();
 spawnPonds();
 spawnAnimals();
-showToast('Explore northwest to find the ruined village!');
+showToast('A river splits the land — caves lie at each end. Craft a boat and head torch to explore!');
 loadSprites().then(() => {
   updateHud();
   loop();
