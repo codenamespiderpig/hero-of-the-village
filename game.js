@@ -109,29 +109,35 @@ const hud = {
 };
 
 const WORLD = 2400;
+const RIVER_CENTER_Y = WORLD / 2;
+const RIVER_WIDTH = 100;
+const CAVE_SIZE = 520;
+const CAVE_ENTRANCE_RANGE = 75;
 const ACTION_RANGE = 70;
 const VILLAGE_RANGE = 90;
 const SEWING_RANGE = 55;
-const ACTION_COOLDOWN = 28;
-const REBUILD_HOLD_INTERVAL = 15;
+const ACTION_COOLDOWN = 34;
+const REBUILD_HOLD_INTERVAL = 18;
 const SPRINT_MULTIPLIER = 1.85;
 const HUNGER_WARN = 30;
 const HEALTH_WARN = 30;
 const HEALTH_CRITICAL = 15;
-const DAY_DURATION_MS = 15 * 60 * 1000;
-const NIGHT_DURATION_MS = 10 * 60 * 1000;
+const DAY_DURATION_MS = 13 * 60 * 1000;
+const NIGHT_DURATION_MS = 12 * 60 * 1000;
 const PHASE_FADE_MS = 45000;
 
 const AXE_TIERS = {
-  pix: { label: 'Pix', damage: 34, targets: ['tree', 'stone'] },
-  stone: { label: 'Stone', damage: 52, targets: ['tree', 'stone', 'iron'] },
-  iron: { label: 'Iron', damage: 72, targets: ['tree', 'stone', 'iron', 'crystal'] },
+  pix: { label: 'Pix', level: 1, damage: 34, targets: ['tree', 'stone'] },
+  stone: { label: 'Stone', level: 2, damage: 52, targets: ['tree', 'stone', 'iron'] },
+  iron: { label: 'Iron', level: 3, damage: 72, targets: ['tree', 'stone', 'iron', 'crystal', 'cave_gem'] },
+  gem: { label: 'Gem', level: 4, damage: 96, targets: ['tree', 'stone', 'iron', 'crystal', 'cave_gem'] },
 };
 
 const SWORD_TIERS = {
   wooden: { label: 'Wooden', damage: 28 },
   stone: { label: 'Stone', damage: 44 },
   iron: { label: 'Iron', damage: 62 },
+  gem: { label: 'Gem', damage: 88 },
 };
 
 const SHOVEL_TIERS = {
@@ -260,6 +266,7 @@ let toastTimer = 0;
 let lastFrameTime = performance.now();
 let rebuildHoldTimer = 0;
 let rebuildWarned = false;
+let riverBlockWarned = false;
 const passOutWarn = { hunger: false, starving: false, health: false, critical: false };
 
 const player = {
@@ -475,16 +482,16 @@ function spawnTrees(count) {
   trees.length = 0;
   for (let i = 0; i < count; i++) {
     const pos = randomPosition(trees);
-    trees.push({ kind: 'tree', x: pos.x, y: pos.y, r: 28, hp: 100, maxHp: 100, shake: 0 });
+    trees.push({ kind: 'tree', x: pos.x, y: pos.y, r: 28, hp: 120, maxHp: 120, shake: 0 });
   }
 }
 
 function spawnNodes() {
   nodes.length = 0;
   const types = [
-    { kind: 'stone', count: 16, hp: 80, maxHp: 80, r: 22, drop: { stone: 2 } },
-    { kind: 'iron', count: 7, hp: 120, maxHp: 120, r: 24, drop: { iron: 1 } },
-    { kind: 'crystal', count: 4, hp: 160, maxHp: 160, r: 20, drop: { iron: 2, stone: 1 } },
+    { kind: 'stone', count: 14, hp: 95, maxHp: 95, r: 22, drop: { stone: 1 } },
+    { kind: 'iron', count: 6, hp: 140, maxHp: 140, r: 24, drop: { iron: 1 } },
+    { kind: 'crystal', count: 3, hp: 180, maxHp: 180, r: 20, drop: { iron: 1, stone: 1 } },
   ];
   for (const type of types) {
     for (let i = 0; i < type.count; i++) {
@@ -596,7 +603,7 @@ function spawnAnimals() {
   const types = [
     { kind: 'sheep', count: 6, hp: 40, speed: 1.2, r: 14, drop: { wool: 2, string: 1, food: 1 } },
     { kind: 'rabbit', count: 8, hp: 24, speed: 2.4, r: 10, drop: { food: 2, string: 1 } },
-    { kind: 'boar', count: 4, hp: 55, speed: 1.8, r: 16, drop: { food: 3, string: 2 } },
+    { kind: 'boar', count: 5, hp: 65, speed: 2.0, r: 16, drop: { food: 2, string: 1 } },
   ];
   for (const type of types) {
     for (let i = 0; i < type.count; i++) {
@@ -1218,7 +1225,7 @@ function donateRebuild() {
   let donated = false;
   for (const [key, amount] of Object.entries(need)) {
     if (!isResourceUnlocked(key)) continue;
-    const give = Math.min(amount, player[key] || 0, 3);
+    const give = Math.min(amount, player[key] || 0, 2);
     if (give > 0) {
       player[key] -= give;
       building.donated[key] = (building.donated[key] || 0) + give;
@@ -1296,12 +1303,12 @@ function tryFish() {
     return;
   }
 
-  player.fishCooldown = 60;
+  player.fishCooldown = 75;
   player.facing = Math.atan2(pond.y - player.y, pond.x - player.x);
-  player.food += 2;
+  player.food += 1;
   pond.fishReady = false;
-  pond.timer = 240;
-  showToast('Caught 2 fish!');
+  pond.timer = 300;
+  showToast('Caught 1 fish!');
   updateHud();
 }
 
@@ -1364,8 +1371,8 @@ function tryFarm() {
   if (ready.length > 0) {
     player.farmCooldown = 30;
     farm.crops = farm.crops.filter((c) => c.growth < 100);
-    player.food += ready.length * 2;
-    showToast(`Harvested ${ready.length * 2} food!`);
+    player.food += ready.length;
+    showToast(`Harvested ${ready.length} food!`);
     updateHud();
     return;
   }
@@ -1439,8 +1446,8 @@ function tryEat() {
     return;
   }
   player.food -= 1;
-  player.hunger = Math.min(100, player.hunger + 35);
-  showToast('Ate food (+35 hunger).');
+  player.hunger = Math.min(100, player.hunger + 28);
+  showToast('Ate food (+28 hunger).');
   updateHud();
 }
 
@@ -1569,8 +1576,8 @@ function startNewDay(fromSleep) {
   world.day += 1;
   advanceWorldWhileSleeping();
   if (fromSleep) {
-    player.health = Math.min(100, player.health + 20);
-    player.hunger = Math.max(0, player.hunger - 12);
+    player.health = Math.min(100, player.health + 15);
+    player.hunger = Math.max(0, player.hunger - 18);
     showToast(`Slept until morning. Day ${world.day} begins!`);
   } else {
     showToast(`Dawn breaks. Day ${world.day} begins.`);
@@ -1698,10 +1705,10 @@ function updateAnimals() {
 
     const distToPlayer = Math.hypot(animal.x - player.x, animal.y - player.y);
 
-    if (animal.kind === 'boar' && isNight() && distToPlayer < 200) {
+    if (animal.kind === 'boar' && isNight() && distToPlayer < 240) {
       const angle = Math.atan2(player.y - animal.y, player.x - animal.x);
-      animal.vx = Math.cos(angle) * animal.speed * 2.5;
-      animal.vy = Math.sin(angle) * animal.speed * 2.5;
+      animal.vx = Math.cos(angle) * animal.speed * 2.8;
+      animal.vy = Math.sin(angle) * animal.speed * 2.8;
     } else if (Math.random() < 0.02) {
       animal.vx = (Math.random() - 0.5) * animal.speed * 2;
       animal.vy = (Math.random() - 0.5) * animal.speed * 2;
@@ -1715,8 +1722,8 @@ function updateAnimals() {
     if (animal.kind === 'boar' && isNight()) {
       const meleeDist = Math.hypot(animal.x - player.x, animal.y - player.y);
       if (meleeDist < 28 && animal.attackCooldown <= 0) {
-        player.health = Math.max(0, player.health - 6);
-        animal.attackCooldown = 45;
+        player.health = Math.max(0, player.health - 8);
+        animal.attackCooldown = 38;
         animal.hitFlash = 6;
         updateHud();
       }
@@ -1733,6 +1740,71 @@ function updatePonds() {
       if (pond.timer <= 0) pond.fishReady = true;
     }
   }
+}
+
+function updateCave() {
+  let dx = 0;
+  let dy = 0;
+  const toolWalking = updateToolAuto();
+
+  if (!toolWalking) {
+    if (keys.w || keys.arrowup) dy -= 1;
+    if (keys.s || keys.arrowdown) dy += 1;
+    if (keys.a || keys.arrowleft) dx -= 1;
+    if (keys.d || keys.arrowright) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      player.toolTarget = null;
+      const len = Math.hypot(dx, dy) || 1;
+      player.x += (dx / len) * player.speed;
+      player.y += (dy / len) * player.speed;
+      player.facing = Math.atan2(dy, dx);
+    }
+  }
+
+  player.x = Math.max(player.r, Math.min(CAVE_SIZE - player.r, player.x));
+  player.y = Math.max(player.r, Math.min(CAVE_SIZE - player.r, player.y));
+
+  if (player.actionCooldown > 0) player.actionCooldown--;
+  if (player.swingTimer > 0) player.swingTimer--;
+  if (toastTimer > 0) {
+    toastTimer--;
+    if (toastTimer <= 0) messageToast.classList.add('hidden');
+  }
+
+  player.hunger = Math.max(0, player.hunger - 0.038);
+  if (player.hunger <= 0) player.health = Math.max(0, player.health - 0.06);
+
+  hud.hunger.style.width = `${Math.max(0, player.hunger)}%`;
+  hud.health.style.width = `${Math.max(0, player.health)}%`;
+  updatePassOutWarnings();
+  updateTime();
+
+  updateTimeDisplay();
+  for (const gem of caveGems) if (gem.shake > 0) gem.shake--;
+
+  camera.x = player.x - canvas.width / 2;
+  camera.y = player.y - canvas.height / 2;
+  camera.x = Math.max(0, Math.min(CAVE_SIZE - canvas.width, camera.x));
+  camera.y = Math.max(0, Math.min(CAVE_SIZE - canvas.height, camera.y));
+
+  if (player.health <= 0) {
+    player.health = 100;
+    player.hunger = 45;
+    player.x = player.caveReturnX;
+    player.y = player.caveReturnY;
+    player.inCave = false;
+    player.caveId = null;
+    caveGems = [];
+    passOutWarn.hunger = false;
+    passOutWarn.starving = false;
+    passOutWarn.health = false;
+    passOutWarn.critical = false;
+    showToast('You passed out in the cave! Wake up outside.');
+    updateHud();
+  }
+
+  lastFrameTime = performance.now();
 }
 
 function updateFarm() {
@@ -1784,7 +1856,7 @@ function update() {
       player.y += (dy / len) * speed;
       player.facing = Math.atan2(dy, dx);
       player.sprinting = sprinting;
-      if (sprinting) player.hunger = Math.max(0, player.hunger - 0.018);
+      if (sprinting) player.hunger = Math.max(0, player.hunger - 0.028);
     } else {
       player.sprinting = false;
     }
@@ -1806,8 +1878,8 @@ function update() {
     if (toastTimer <= 0) messageToast.classList.add('hidden');
   }
 
-  player.hunger = Math.max(0, player.hunger - (isNight() ? 0.04 : 0.025));
-  if (player.hunger <= 0) player.health = Math.max(0, player.health - 0.04);
+  player.hunger = Math.max(0, player.hunger - (isNight() ? 0.052 : 0.032));
+  if (player.hunger <= 0) player.health = Math.max(0, player.health - 0.055);
 
   if (player.bedPlaced && isNearBed() && !isNight() && player.hunger < 100) {
     player.hunger = Math.min(100, player.hunger + 0.05);
