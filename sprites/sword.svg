@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>16-bit sword sprite</title>
+  <!-- blade -->
+  <rect x="7" y="1" width="2" height="2" fill="#e8e8f0"/>
+  <rect x="7" y="3" width="2" height="2" fill="#d0d0d8"/>
+  <rect x="6" y="5" width="4" height="2" fill="#c0c0c8"/>
+  <rect x="6" y="7" width="4" height="2" fill="#b0b0b8"/>
+  <rect x="7" y="9" width="2" height="2" fill="#a8a8b0"/>
+  <rect x="7" y="2" width="1" height="1" fill="#ffffff"/>
+  <!-- crossguard -->
+  <rect x="4" y="10" width="8" height="2" fill="#c9a56a"/>
+  <rect x="3" y="11" width="1" height="1" fill="#8b6914"/>
+  <rect x="12" y="11" width="1" height="1" fill="#8b6914"/>
+  <!-- grip -->
+  <rect x="7" y="12" width="2" height="2" fill="#6b4423"/>
+  <rect x="7" y="14" width="2" height="1" fill="#4a3018"/>
+  <!-- pommel -->
+  <rect x="6" y="15" width="4" height="1" fill="#888888"/>
+</svg>

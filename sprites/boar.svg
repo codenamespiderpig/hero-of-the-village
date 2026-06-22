@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 28" shape-rendering="crispEdges">
+  <title>32-bit boar sprite</title>
+  <!-- legs -->
+  <rect x="8" y="22" width="3" height="5" fill="#3a2818"/>
+  <rect x="16" y="22" width="3" height="5" fill="#3a2818"/>
+  <rect x="24" y="22" width="3" height="5" fill="#3a2818"/>
+  <rect x="32" y="22" width="3" height="5" fill="#3a2818"/>
+  <rect x="9" y="26" width="2" height="1" fill="#221810"/>
+  <rect x="17" y="26" width="2" height="1" fill="#221810"/>
+  <rect x="25" y="26" width="2" height="1" fill="#221810"/>
+  <rect x="33" y="26" width="2" height="1" fill="#221810"/>
+  <!-- body -->
+  <rect x="6" y="12" width="26" height="11" fill="#6b5038"/>
+  <rect x="4" y="14" width="6" height="8" fill="#5a4030"/>
+  <rect x="28" y="13" width="8" height="9" fill="#5a4030"/>
+  <rect x="8" y="10" width="20" height="4" fill="#7a5840"/>
+  <!-- bristle ridge -->
+  <rect x="10" y="8" width="2" height="3" fill="#2a2018"/>
+  <rect x="14" y="7" width="2" height="4" fill="#3a2818"/>
+  <rect x="18" y="7" width="2" height="4" fill="#2a2018"/>
+  <rect x="22" y="8" width="2" height="3" fill="#3a2818"/>
+  <rect x="26" y="9" width="2" height="3" fill="#2a2018"/>
+  <!-- belly shadow -->
+  <rect x="8" y="20" width="22" height="2" fill="#4a3828"/>
+  <!-- tail -->
+  <rect x="4" y="14" width="3" height="2" fill="#4a3828"/>
+  <rect x="2" y="13" width="3" height="2" fill="#3a2818"/>
+  <!-- head -->
+  <rect x="30" y="11" width="10" height="9" fill="#6b5038"/>
+  <rect x="32" y="10" width="8" height="3" fill="#7a5840"/>
+  <!-- ear -->
+  <rect x="30" y="9" width="4" height="5" fill="#5a4030"/>
+  <rect x="31" y="8" width="3" height="2" fill="#4a3828"/>
+  <!-- snout -->
+  <rect x="38" y="13" width="6" height="6" fill="#7a5840"/>
+  <rect x="40" y="14" width="4" height="4" fill="#8a6848"/>
+  <!-- tusks -->
+  <rect x="39" y="17" width="2" height="3" fill="#f0e8d0"/>
+  <rect x="42" y="17" width="2" height="3" fill="#f0e8d0"/>
+  <rect x="39" y="19" width="1" height="1" fill="#d8d0b8"/>
+  <rect x="43" y="19" width="1" height="1" fill="#d8d0b8"/>
+  <!-- eye -->
+  <rect x="34" y="13" width="2" height="2" fill="#cc2020"/>
+  <rect x="35" y="14" width="1" height="1" fill="#1a1010"/>
+  <!-- nose -->
+  <rect x="42" y="15" width="2" height="2" fill="#2a1810"/>
+  <rect x="43" y="16" width="1" height="1" fill="#1a1008"/>
+</svg>

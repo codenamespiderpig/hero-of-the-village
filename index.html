@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hero of the Village</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <header>
+      <h1>Hero of the Village</h1>
+      <div id="hud">
+        <div id="stats-row">
+          <span id="wood-count">Wood: 0</span>
+          <span id="stone-count">Stone: 0</span>
+          <span id="food-count">Food: 0</span>
+          <span id="string-count">String: 0</span>
+          <span id="wool-count">Wool: 0</span>
+          <span id="iron-count">Iron: 0</span>
+          <span id="cloth-count">Cloth: 0</span>
+          <span id="medkit-count">Medkits: 0</span>
+          <span id="seeds-count" class="gated hidden">Seeds: 0</span>
+          <span id="bait-count" class="gated hidden">Bait: 0</span>
+        </div>
+        <div id="bars-row">
+          <span id="hunger-bar" class="bar"><span class="fill hunger"></span></span>
+          <span id="health-bar" class="bar"><span class="fill health"></span></span>
+        </div>
+        <div id="gear-row">
+          <span id="axe-label">Axe: Pix</span>
+          <span id="sword-label">Sword: Wooden</span>
+          <span id="shovel-label">Shovel: None</span>
+          <span id="bed-label">Bed: Not built</span>
+          <span id="sewing-label">Sewing: Not built</span>
+        </div>
+        <div id="village-row">
+          <span id="time-label">Day · night in 15:00 · Day 1</span>
+          <span id="village-label">Village: Explore to find the ruins</span>
+          <span id="skills-label">Skills: none learned</span>
+        </div>
+      </div>
+    </header>
+    <div id="game-area">
+      <aside id="controls-box" aria-label="Controls">
+        <h2>Controls</h2>
+        <ul>
+          <li><kbd>WASD</kbd> Move</li>
+          <li><kbd>Shift</kbd> Sprint</li>
+          <li><kbd>Q</kbd> Swap tool</li>
+          <li><kbd>Y</kbd> Gather</li>
+          <li><kbd>Shift</kbd>+<kbd>Y</kbd> Dig</li>
+          <li><kbd>Space</kbd> Attack</li>
+          <li><kbd>E</kbd> Eat</li>
+          <li><kbd>F</kbd> Medkit</li>
+          <li><kbd>P</kbd> Plant / harvest</li>
+          <li><kbd>C</kbd> Craft</li>
+          <li><kbd>L</kbd> Learn skills</li>
+          <li><kbd>B</kbd> Place bed</li>
+          <li><kbd>M</kbd> Place sewing machine</li>
+          <li><kbd>U</kbd> Spin wool</li>
+          <li><kbd>Shift</kbd>+<kbd>U</kbd> Sew cloth</li>
+          <li><kbd>Z</kbd> Sleep at night</li>
+          <li><kbd>R</kbd> Hold to rebuild</li>
+          <li><kbd>G</kbd> Fish</li>
+          <li><kbd>T</kbd> Tame sheep</li>
+        </ul>
+      </aside>
+      <canvas id="game-canvas"></canvas>
+    <div id="danger-warning" class="hidden">Low health — press F for medkit!</div>
+    <div id="message-toast" class="hidden"></div>
+    </div>
+    <div id="tutorial-panel" class="panel hidden">
+      <h2 id="tutorial-title">Skill Learned</h2>
+      <ul id="tutorial-steps"></ul>
+      <p class="panel-note">Press any key to continue</p>
+    </div>
+    <div id="craft-panel" class="panel hidden">
+      <h2>Crafting</h2>
+      <ul id="craft-list"></ul>
+      <p class="panel-note">Press C to close · 1 medkit · 2–9 other crafts · click to craft</p>
+    </div>
+    <div id="learn-panel" class="panel hidden">
+      <h2>Learning Board</h2>
+      <p class="panel-desc">Study new skills to help rebuild the village.</p>
+      <ul id="learn-list"></ul>
+      <p class="panel-note">Press L to close · 1–5 to learn</p>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

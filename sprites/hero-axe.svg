@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+  <title>32-bit hero with axe</title>
+  <!-- shadow -->
+  <ellipse cx="24" cy="42" rx="12" ry="4" fill="#2a3828" opacity="0.55"/>
+  <!-- legs -->
+  <rect x="16" y="32" width="6" height="8" fill="#4a3828"/>
+  <rect x="26" y="32" width="6" height="8" fill="#4a3828"/>
+  <rect x="17" y="38" width="4" height="4" fill="#3a2818"/>
+  <rect x="27" y="38" width="4" height="4" fill="#3a2818"/>
+  <!-- body -->
+  <rect x="14" y="18" width="20" height="16" fill="#3a78c8"/>
+  <rect x="16" y="20" width="16" height="12" fill="#4a90d9"/>
+  <rect x="18" y="22" width="4" height="8" fill="#5aa0e8"/>
+  <!-- belt -->
+  <rect x="14" y="30" width="20" height="3" fill="#6b4a2a"/>
+  <rect x="22" y="30" width="4" height="3" fill="#d4aa44"/>
+  <!-- left arm -->
+  <rect x="10" y="20" width="6" height="8" fill="#e8b888"/>
+  <rect x="8" y="24" width="4" height="6" fill="#d8a878"/>
+  <!-- right arm + axe handle -->
+  <rect x="32" y="20" width="6" height="8" fill="#e8b888"/>
+  <rect x="34" y="18" width="4" height="4" fill="#8b5a2b"/>
+  <rect x="36" y="14" width="3" height="6" fill="#a06830"/>
+  <rect x="37" y="10" width="2" height="6" fill="#8b5a2b"/>
+  <!-- axe head -->
+  <rect x="34" y="4" width="4" height="4" fill="#9a9a9a"/>
+  <rect x="36" y="2" width="6" height="4" fill="#c8c8c8"/>
+  <rect x="38" y="6" width="4" height="3" fill="#b0b0b0"/>
+  <rect x="40" y="4" width="2" height="2" fill="#e8e8e8"/>
+  <rect x="41" y="3" width="1" height="1" fill="#ffffff"/>
+  <!-- head -->
+  <rect x="18" y="8" width="12" height="10" fill="#f2c9a0"/>
+  <rect x="20" y="6" width="8" height="4" fill="#e8b888"/>
+  <!-- hair -->
+  <rect x="18" y="6" width="12" height="3" fill="#6b4a2a"/>
+  <rect x="20" y="5" width="8" height="2" fill="#5a3a18"/>
+  <!-- face -->
+  <rect x="26" y="11" width="2" height="2" fill="#2a2018"/>
+  <rect x="22" y="14" width="4" height="1" fill="#c89878"/>
+</svg>
