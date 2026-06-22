@@ -12,8 +12,8 @@ const messageToast = document.getElementById('message-toast');
 const sprites = { axe: null, sword: null, house: null, sheep: null, boar: null, ironOre: null, heroAxe: null, heroSword: null };
 const SHEEP_TINT = { wild: null, tamed: 'rgba(160, 190, 240, 0.28)' };
 
-const AXE_TINT = { pix: null, stone: 'rgba(140, 140, 150, 0.35)', iron: 'rgba(210, 220, 235, 0.45)' };
-const SWORD_TINT = { wooden: null, stone: 'rgba(130, 130, 140, 0.35)', iron: 'rgba(220, 225, 235, 0.45)' };
+const AXE_TINT = { pix: null, stone: 'rgba(140, 140, 150, 0.35)', iron: 'rgba(210, 220, 235, 0.45)', gem: 'rgba(180, 120, 255, 0.45)' };
+const SWORD_TINT = { wooden: null, stone: 'rgba(130, 130, 140, 0.35)', iron: 'rgba(220, 225, 235, 0.45)', gem: 'rgba(200, 140, 255, 0.5)' };
 
 function loadSprite(src) {
   return new Promise((resolve) => {
@@ -91,6 +91,7 @@ const hud = {
   iron: document.getElementById('iron-count'),
   cloth: document.getElementById('cloth-count'),
   medkits: document.getElementById('medkit-count'),
+  gems: document.getElementById('gems-count'),
   seeds: document.getElementById('seeds-count'),
   bait: document.getElementById('bait-count'),
   axe: document.getElementById('axe-label'),
@@ -268,12 +269,13 @@ const player = {
   speed: 3.4,
   wood: 0,
   stone: 0,
-  food: 2,
+  food: 1,
   string: 0,
   wool: 0,
   iron: 0,
   cloth: 0,
   medkits: 0,
+  gems: 0,
   seeds: 0,
   bait: 0,
   axe: 'pix',
@@ -327,8 +329,8 @@ const village = {
   buildings: [
     {
       id: 'hall', name: 'Town Hall', x: 420, y: 360, w: 90, h: 70,
-      cost: { wood: 18, stone: 10, iron: 4 }, donated: {}, rebuilt: false,
-      desc: 'Wood, stone, and iron',
+      cost: { wood: 18, stone: 10, iron: 4, gems: 3 }, donated: {}, rebuilt: false,
+      desc: 'Wood, stone, iron, and 3 gems',
     },
     {
       id: 'house1', name: 'House', x: 310, y: 430, w: 55, h: 45,
@@ -734,6 +736,7 @@ function updateHud() {
   hud.iron.textContent = `Iron: ${player.iron}`;
   hud.cloth.textContent = `Cloth: ${player.cloth}`;
   hud.medkits.textContent = `Medkits: ${player.medkits}`;
+  hud.gems.textContent = `Gems: ${player.gems}`;
 
   if (isResourceUnlocked('seeds')) {
     hud.seeds.classList.remove('hidden');
@@ -2552,7 +2555,7 @@ function drawPlayerFallback(tool, swing, attack) {
     if (!drawToolSprite(sprites.sword, -18, 0, 32, SWORD_TINT[player.sword])) {
       ctx.fillStyle = '#8b5a2b';
       ctx.fillRect(-8, 12, 6, 18);
-      ctx.fillStyle = player.sword === 'iron' ? '#ccc' : player.sword === 'stone' ? '#999' : '#c9a56a';
+      ctx.fillStyle = player.sword === 'gem' ? '#c8a0ff' : player.sword === 'iron' ? '#ccc' : player.sword === 'stone' ? '#999' : '#c9a56a';
       ctx.fillRect(-10, 28, 10, 4);
       ctx.fillRect(-12, 24, 14, 6);
     }
@@ -2571,7 +2574,7 @@ function drawPlayerFallback(tool, swing, attack) {
     if (!drawToolSprite(sprites.axe, 6, -18, 36, AXE_TINT[player.axe])) {
       ctx.fillStyle = '#8b5a2b';
       ctx.fillRect(10, -3, 22, 6);
-      ctx.fillStyle = player.axe === 'iron' ? '#aaa' : player.axe === 'stone' ? '#888' : '#bbb';
+      ctx.fillStyle = player.axe === 'gem' ? '#c8a0ff' : player.axe === 'iron' ? '#aaa' : player.axe === 'stone' ? '#888' : '#bbb';
       ctx.beginPath();
       ctx.moveTo(32, -8);
       ctx.lineTo(38, 0);
