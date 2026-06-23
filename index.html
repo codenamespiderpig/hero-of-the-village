@@ -15,6 +15,7 @@
           <span id="wood-count">Wood: 0</span>
           <span id="stone-count">Stone: 0</span>
           <span id="food-count">Food: 0</span>
+          <span id="cooked-count">Cooked: 0</span>
           <span id="string-count">String: 0</span>
           <span id="wool-count">Wool: 0</span>
           <span id="iron-count">Iron: 0</span>
@@ -34,11 +35,12 @@
           <span id="shovel-label">Shovel: None</span>
           <span id="bed-label">Bed: Not built</span>
           <span id="sewing-label">Sewing: Not built</span>
-          <span id="boat-label">Boat: Need 20 wood (C)</span>
-          <span id="torch-label">Torch: Need 8 stone + 5 string + 2 wood (C)</span>
+          <span id="boat-label">Boat: Need 24 wood (C)</span>
+          <span id="torch-label">Torch: Need 10 stone + 6 string + 3 wood (C)</span>
         </div>
         <div id="village-row">
           <span id="time-label">Day · night in 15:00 · Day 1</span>
+          <span id="nearest-village-label">Nearest village: —</span>
           <span id="village-label">Village: Explore to find the ruins</span>
           <span id="skills-label">Skills: none learned</span>
         </div>
@@ -54,7 +56,7 @@
           <li><kbd>Y</kbd> Gather</li>
           <li><kbd>Shift</kbd>+<kbd>Y</kbd> Dig</li>
           <li><kbd>Space</kbd> Attack</li>
-          <li><kbd>E</kbd> Eat</li>
+          <li><kbd>E</kbd> Eat / cook at furnace</li>
           <li><kbd>F</kbd> Medkit</li>
           <li><kbd>P</kbd> Plant / harvest</li>
           <li><kbd>C</kbd> Craft</li>
@@ -70,8 +72,13 @@
           <li><kbd>X</kbd> Enter / exit cave</li>
         </ul>
       </aside>
+      <div id="minimap-box" aria-label="World map">
+        <span id="minimap-title">Map</span>
+        <canvas id="minimap-canvas" width="168" height="168"></canvas>
+      </div>
       <canvas id="game-canvas"></canvas>
     <div id="danger-warning" class="hidden">Low health — press F for medkit!</div>
+    <div id="nearest-village-banner" class="hidden">Nearest village: —</div>
     <div id="message-toast" class="hidden"></div>
     </div>
     <div id="tutorial-panel" class="panel hidden">

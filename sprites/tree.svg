@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 64" shape-rendering="crispEdges">
+  <title>32-bit tree sprite</title>
+  <defs>
+    <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4a3018"/>
+      <stop offset="50%" stop-color="#6b4423"/>
+      <stop offset="100%" stop-color="#3d2810"/>
+    </linearGradient>
+    <linearGradient id="leafTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6ed06e"/>
+      <stop offset="100%" stop-color="#3d9a3d"/>
+    </linearGradient>
+    <linearGradient id="leafMid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4cb84c"/>
+      <stop offset="100%" stop-color="#2a7a2a"/>
+    </linearGradient>
+  </defs>
+  <!-- ground shadow -->
+  <ellipse cx="28" cy="62" rx="18" ry="3" fill="#1a3018" opacity="0.5"/>
+  <!-- roots -->
+  <rect x="20" y="56" width="5" height="3" fill="#3d2810"/>
+  <rect x="31" y="56" width="5" height="3" fill="#3d2810"/>
+  <rect x="16" y="57" width="6" height="2" fill="#4a3018"/>
+  <rect x="34" y="57" width="6" height="2" fill="#4a3018"/>
+  <!-- trunk -->
+  <rect x="24" y="32" width="8" height="26" fill="url(#trunkGrad)"/>
+  <rect x="25" y="34" width="2" height="22" fill="#8b5a32" opacity="0.4"/>
+  <rect x="29" y="36" width="2" height="18" fill="#2a1808" opacity="0.3"/>
+  <rect x="26" y="46" width="4" height="2" fill="#5a3a1a"/>
+  <rect x="27" y="52" width="2" height="4" fill="#4a3018"/>
+  <!-- lower foliage (widest layer) -->
+  <rect x="6" y="26" width="44" height="12" fill="#2a6b2a"/>
+  <rect x="2" y="30" width="12" height="10" fill="#327232"/>
+  <rect x="42" y="30" width="12" height="10" fill="#286028"/>
+  <rect x="10" y="24" width="36" height="6" fill="#3a8f3a"/>
+  <!-- middle foliage -->
+  <rect x="8" y="16" width="40" height="14" fill="url(#leafMid)"/>
+  <rect x="4" y="20" width="10" height="10" fill="#3d8f3d"/>
+  <rect x="42" y="20" width="10" height="10" fill="#2d6b2d"/>
+  <!-- upper foliage -->
+  <rect x="12" y="8" width="32" height="12" fill="url(#leafTop)"/>
+  <rect x="16" y="4" width="24" height="8" fill="#52c052"/>
+  <rect x="20" y="2" width="16" height="6" fill="#62d062"/>
+  <rect x="24" y="0" width="8" height="4" fill="#72e072"/>
+  <!-- highlights -->
+  <rect x="14" y="10" width="8" height="5" fill="#8ee08e" opacity="0.65"/>
+  <rect x="20" y="4" width="6" height="4" fill="#a0f0a0" opacity="0.5"/>
+  <rect x="24" y="2" width="4" height="3" fill="#b8f8b8" opacity="0.4"/>
+  <!-- shadow pockets -->
+  <rect x="36" y="14" width="10" height="8" fill="#1f5a1f" opacity="0.55"/>
+  <rect x="38" y="24" width="12" height="6" fill="#1a4a1a" opacity="0.45"/>
+  <rect x="8" y="22" width="10" height="6" fill="#225222" opacity="0.4"/>
+  <!-- small branch bumps -->
+  <rect x="18" y="28" width="6" height="4" fill="#3a8f3a"/>
+  <rect x="32" y="28" width="6" height="4" fill="#327232"/>
+</svg>
